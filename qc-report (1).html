@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Construction QC Report</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1117;--bg2:#181c27;--bg3:#1e2235;--card:#242840;
+  --orange:#f5820a;--orange2:#e06c00;--amber:#fbbf24;
+  --text:#e8eaf0;--muted:#8890a8;--border:#2e3350;
+  --green:#22c55e;--red:#ef4444;--blue:#3b82f6;
+  --radius:8px;--shadow:0 4px 24px rgba(0,0,0,.4);
+}
+body{background:var(--bg);color:var(--text);font-family:'Barlow',sans-serif;min-height:100vh;font-size:15px}
+/* HEADER */
+.site-header{background:var(--bg2);border-bottom:2px solid var(--orange);padding:0 2rem;display:flex;align-items:center;gap:1.5rem;height:60px;position:sticky;top:0;z-index:100}
+.logo{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:700;color:var(--orange);letter-spacing:1px;white-space:nowrap}
+.logo span{color:var(--text)}
+.header-actions{margin-left:auto;display:flex;gap:.75rem}
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:.5rem;padding:.5rem 1.1rem;border-radius:var(--radius);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;border:none;transition:all .15s;line-height:1}
+.btn-primary{background:var(--orange);color:#fff}
+.btn-primary:hover{background:var(--orange2)}
+.btn-secondary{background:var(--bg3);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{border-color:var(--orange);color:var(--orange)}
+.btn-danger{background:transparent;color:var(--red);border:1px solid var(--red)}
+.btn-danger:hover{background:var(--red);color:#fff}
+.btn-success{background:var(--green);color:#fff}
+.btn-success:hover{filter:brightness(1.1)}
+.btn-sm{padding:.35rem .75rem;font-size:13px}
+/* LAYOUT */
+.app-body{display:grid;grid-template-columns:340px 1fr;height:calc(100vh - 60px)}
+/* LEFT PANEL */
+.left-panel{background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.panel-tabs{display:flex;border-bottom:1px solid var(--border)}
+.panel-tab{flex:1;padding:.75rem;text-align:center;font-size:13px;font-weight:600;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;transition:all .15s;background:none;border-top:none;border-left:none;border-right:none;font-family:inherit}
+.panel-tab.active{color:var(--orange);border-bottom-color:var(--orange)}
+.panel-content{flex:1;overflow-y:auto;padding:1rem}
+/* PROJECT INFO */
+.project-info{background:var(--bg3);border-radius:var(--radius);padding:1rem;margin-bottom:1rem;border:1px solid var(--border)}
+.project-info h3{font-size:12px;font-weight:600;color:var(--orange);letter-spacing:1px;text-transform:uppercase;margin-bottom:.75rem}
+.form-group{margin-bottom:.65rem}
+.form-group label{display:block;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.3rem}
+.form-group input,.form-group select,.form-group textarea{width:100%;background:var(--bg2);border:1px solid var(--border);border-radius:6px;padding:.45rem .65rem;color:var(--text);font-family:inherit;font-size:13px;outline:none;transition:border-color .15s}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--orange)}
+.form-group select option{background:var(--bg2)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+/* DEFECT FORM */
+.defect-form{background:var(--bg3);border-radius:var(--radius);border:1px solid var(--border);padding:1rem;margin-bottom:1rem}
+.defect-form h3{font-size:12px;font-weight:600;color:var(--orange);letter-spacing:1px;text-transform:uppercase;margin-bottom:.75rem}
+.photo-capture{border:2px dashed var(--border);border-radius:var(--radius);padding:1.5rem;text-align:center;margin-bottom:.75rem;position:relative;overflow:hidden;cursor:pointer;transition:border-color .15s}
+.photo-capture:hover{border-color:var(--orange)}
+.photo-capture.has-photo{border-style:solid;border-color:var(--orange);padding:0}
+.photo-capture img{width:100%;display:block;border-radius:6px;max-height:200px;object-fit:cover}
+.photo-capture .capture-hint{color:var(--muted);font-size:13px}
+.capture-icon{font-size:32px;margin-bottom:.5rem;display:block}
+.capture-actions{display:flex;gap:.5rem;justify-content:center;margin-top:.5rem}
+.severity-badges{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.3rem}
+.sev-badge{padding:.25rem .65rem;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;border:2px solid transparent;transition:all .15s;opacity:.6}
+.sev-badge.active{opacity:1;border-color:currentColor}
+.sev-low{background:rgba(34,197,94,.15);color:var(--green)}
+.sev-medium{background:rgba(251,191,36,.15);color:var(--amber)}
+.sev-high{background:rgba(239,68,68,.15);color:var(--red)}
+/* DEFECT LIST */
+.defect-list{display:flex;flex-direction:column;gap:.65rem}
+.defect-card{background:var(--bg3);border-radius:var(--radius);border:1px solid var(--border);overflow:hidden;transition:border-color .15s}
+.defect-card:hover{border-color:var(--orange)}
+.defect-card-header{display:flex;align-items:center;gap:.5rem;padding:.5rem .75rem;background:rgba(255,255,255,.03)}
+.defect-num{width:24px;height:24px;border-radius:50%;background:var(--orange);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.defect-title{flex:1;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.defect-sev{font-size:10px;font-weight:700;padding:.2rem .5rem;border-radius:10px}
+.defect-body{padding:.5rem .75rem}
+.defect-thumb{width:100%;height:110px;object-fit:cover;border-radius:6px;margin-bottom:.4rem;display:block}
+.defect-desc{font-size:12px;color:var(--muted);line-height:1.5}
+.defect-loc{font-size:11px;color:var(--orange);margin-top:.3rem;display:flex;align-items:center;gap:.3rem}
+.defect-actions{display:flex;gap:.4rem;padding:.5rem .75rem;border-top:1px solid var(--border)}
+/* CAMERA MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:500;display:flex;align-items:center;justify-content:center;display:none}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg2);border-radius:12px;border:1px solid var(--border);width:480px;max-width:95vw;overflow:hidden}
+.modal-header{padding:1rem 1.25rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-header h2{font-size:16px;font-weight:700}
+.modal-close{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:.25rem;line-height:1}
+.modal-close:hover{color:var(--text)}
+.modal-body{padding:1.25rem}
+.modal-footer{padding:1rem 1.25rem;border-top:1px solid var(--border);display:flex;gap:.65rem;justify-content:flex-end}
+#camera-video{width:100%;border-radius:8px;background:#000;display:block}
+#camera-canvas{display:none}
+.tab-switch{display:flex;gap:.5rem;margin-bottom:1rem}
+.tab-sw-btn{flex:1;padding:.45rem;border-radius:6px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);transition:all .15s}
+.tab-sw-btn.active{background:var(--orange);color:#fff;border-color:var(--orange)}
+/* RIGHT PANEL - DRAWING */
+.right-panel{display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+.drawing-toolbar{display:flex;align-items:center;gap:.75rem;padding:.75rem 1.25rem;background:var(--bg2);border-bottom:1px solid var(--border);flex-wrap:wrap}
+.drawing-toolbar h3{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.tool-btn{display:inline-flex;align-items:center;gap:.4rem;padding:.4rem .8rem;border-radius:6px;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--bg3);color:var(--text);transition:all .15s;white-space:nowrap}
+.tool-btn:hover{border-color:var(--orange);color:var(--orange)}
+.tool-btn.active{background:var(--orange);color:#fff;border-color:var(--orange)}
+.page-controls{display:flex;align-items:center;gap:.5rem;margin-left:auto}
+.page-info{font-size:13px;color:var(--muted)}
+.drawing-area{flex:1;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:1.5rem;background:repeating-linear-gradient(45deg,transparent,transparent 20px,rgba(255,255,255,.01) 20px,rgba(255,255,255,.01) 40px)}
+.canvas-wrapper{position:relative;display:inline-block;box-shadow:var(--shadow)}
+#drawing-canvas{display:block;border-radius:4px}
+#marker-overlay{position:absolute;top:0;left:0;pointer-events:none}
+.drawing-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;height:100%;color:var(--muted);text-align:center}
+.drawing-empty svg{opacity:.3}
+.drop-zone{border:2px dashed var(--border);border-radius:12px;padding:2rem 3rem;cursor:pointer;transition:all .15s}
+.drop-zone:hover{border-color:var(--orange);color:var(--orange)}
+/* MARKERS ON CANVAS */
+.marker-pin{position:absolute;width:28px;height:28px;border-radius:50%;background:var(--orange);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;transform:translate(-50%,-50%);cursor:pointer;pointer-events:all;box-shadow:0 2px 8px rgba(0,0,0,.6);transition:transform .15s;z-index:10}
+.marker-pin:hover{transform:translate(-50%,-50%) scale(1.2)}
+.marker-pin.placed{animation:pinDrop .3s ease}
+@keyframes pinDrop{0%{transform:translate(-50%,-80%) scale(1.3)}100%{transform:translate(-50%,-50%) scale(1)}}
+/* TOAST */
+.toast{position:fixed;bottom:2rem;right:2rem;background:var(--bg3);border:1px solid var(--border);border-left:3px solid var(--green);border-radius:var(--radius);padding:.75rem 1.25rem;font-size:14px;z-index:999;opacity:0;transform:translateY(10px);transition:all .3s;pointer-events:none}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.error{border-left-color:var(--red)}
+/* SCROLLBAR */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+/* EXPORT LOADING */
+.export-loading{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:600;flex-direction:column;align-items:center;justify-content:center;gap:1rem;color:var(--text)}
+.export-loading.open{display:flex}
+.spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--orange);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.export-loading p{font-size:14px;color:var(--muted)}
+/* RESPONSIVE */
+@media(max-width:900px){
+  .app-body{grid-template-columns:1fr}
+  .right-panel{height:60vh}
+}
+/* No PDF uploaded state */
+.no-drawing{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:1.5rem;text-align:center;padding:2rem}
+.no-drawing-icon{font-size:64px;opacity:.2}
+.no-drawing p{color:var(--muted);font-size:14px;line-height:1.6;max-width:280px}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="site-header">
+  <div class="logo">QC<span>Report</span> <span style="color:var(--muted);font-size:13px;font-weight:400;font-family:'Barlow',sans-serif;">Construction Site Inspector</span></div>
+  <div class="header-actions">
+    <button class="btn btn-secondary btn-sm" onclick="clearAll()">🗑 Clear All</button>
+    <button class="btn btn-success" onclick="exportToPDF()">📄 Export PDF Report</button>
+  </div>
+</header>
+
+<div class="app-body">
+  <!-- LEFT PANEL -->
+  <div class="left-panel">
+    <div class="panel-tabs">
+      <button class="panel-tab active" onclick="switchTab('project')">Project</button>
+      <button class="panel-tab" onclick="switchTab('defects')">Add Defect</button>
+      <button class="panel-tab" onclick="switchTab('list')" id="list-tab">List <span id="defect-count-badge"></span></button>
+    </div>
+
+    <!-- PROJECT INFO TAB -->
+    <div class="panel-content" id="tab-project">
+      <div class="project-info">
+        <h3>📋 Project Information</h3>
+        <div class="form-row">
+          <div class="form-group"><label>Project Name</label><input type="text" id="proj-name" placeholder="Site A – Block 3"></div>
+          <div class="form-group"><label>Report No.</label><input type="text" id="proj-ref" placeholder="QC-001"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Inspector</label><input type="text" id="proj-inspector" placeholder="Name"></div>
+          <div class="form-group"><label>Date</label><input type="date" id="proj-date"></div>
+        </div>
+        <div class="form-group"><label>Contractor</label><input type="text" id="proj-contractor" placeholder="Contractor name"></div>
+        <div class="form-group"><label>Location / Zone</label><input type="text" id="proj-location" placeholder="Zone B, Level 3"></div>
+        <div class="form-group"><label>Weather</label>
+          <select id="proj-weather">
+            <option>☀️ Clear</option><option>⛅ Partly Cloudy</option><option>🌧️ Rainy</option><option>🌩️ Stormy</option><option>🌫️ Foggy</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Notes</label><textarea id="proj-notes" rows="3" placeholder="General site observations..."></textarea></div>
+      </div>
+      <div style="font-size:12px;color:var(--muted);line-height:1.7;background:var(--bg3);border-radius:var(--radius);padding:.75rem;border:1px solid var(--border)">
+        <strong style="color:var(--orange)">How to use:</strong><br>
+        1. Fill in project info above<br>
+        2. Upload site drawing (right panel)<br>
+        3. Click "Add Defect" tab → capture photo<br>
+        4. Click on drawing to pin the defect location<br>
+        5. Export PDF when done ✓
+      </div>
+    </div>
+
+    <!-- ADD DEFECT TAB -->
+    <div class="panel-content" id="tab-defects" style="display:none">
+      <div class="defect-form">
+        <h3>📷 New Defect</h3>
+
+        <!-- Photo area -->
+        <div class="photo-capture" id="photo-preview-area" onclick="document.getElementById('photo-input-file').click()">
+          <span class="capture-icon">📷</span>
+          <div class="capture-hint">Click to upload photo<br><span style="font-size:11px;color:var(--muted)">or use camera button below</span></div>
+        </div>
+        <input type="file" id="photo-input-file" accept="image/*" style="display:none" onchange="handleFilePhoto(event)">
+        <div class="capture-actions">
+          <button class="btn btn-secondary btn-sm" onclick="openCamera()">📷 Camera</button>
+          <button class="btn btn-secondary btn-sm" onclick="document.getElementById('photo-input-file').click()">🖼 Gallery</button>
+          <button class="btn btn-danger btn-sm" onclick="clearPhoto()" id="clear-photo-btn" style="display:none">✕ Clear</button>
+        </div>
+
+        <div style="margin-top:.75rem">
+          <div class="form-group">
+            <label>Defect Description</label>
+            <textarea id="defect-desc" rows="3" placeholder="Describe the defect in detail... (cracks, spalling, water damage, misalignment, etc.)"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Category</label>
+            <select id="defect-category">
+              <option>Structural – Crack</option>
+              <option>Structural – Spalling</option>
+              <option>Structural – Settlement</option>
+              <option>Waterproofing – Leak</option>
+              <option>Waterproofing – Damp</option>
+              <option>Finishing – Surface Defect</option>
+              <option>Finishing – Paint/Coating</option>
+              <option>MEP – Electrical</option>
+              <option>MEP – Plumbing</option>
+              <option>MEP – HVAC</option>
+              <option>Safety Hazard</option>
+              <option>Non-Conformance</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Severity</label>
+            <div class="severity-badges">
+              <span class="sev-badge sev-low active" onclick="setSeverity('Low',this)">● Low</span>
+              <span class="sev-badge sev-medium" onclick="setSeverity('Medium',this)">● Medium</span>
+              <span class="sev-badge sev-high" onclick="setSeverity('High',this)">● High</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Recommended Action</label>
+            <input type="text" id="defect-action" placeholder="e.g. Repair before next pour">
+          </div>
+        </div>
+        <div style="margin-top:.75rem;padding:.65rem;background:var(--bg2);border-radius:6px;border:1px solid var(--border);font-size:12px;color:var(--muted)" id="pin-hint">
+          💡 After adding, click on the drawing (right panel) to pin this defect's location
+        </div>
+        <button class="btn btn-primary" style="width:100%;margin-top:.75rem;justify-content:center" onclick="addDefect()">＋ Add Defect to Report</button>
+      </div>
+    </div>
+
+    <!-- DEFECT LIST TAB -->
+    <div class="panel-content" id="tab-list" style="display:none">
+      <div id="defect-list-container">
+        <div style="text-align:center;padding:2rem;color:var(--muted)">
+          <div style="font-size:36px;margin-bottom:.5rem">📋</div>
+          <div style="font-size:13px">No defects added yet.<br>Go to "Add Defect" tab to start.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL - DRAWING -->
+  <div class="right-panel">
+    <div class="drawing-toolbar">
+      <h3>📐 Site Drawing</h3>
+      <button class="tool-btn" onclick="document.getElementById('pdf-upload').click()">📂 Upload Drawing (PDF/Image)</button>
+      <input type="file" id="pdf-upload" accept=".pdf,image/*" style="display:none" onchange="loadDrawing(event)">
+      <button class="tool-btn active" id="pin-tool-btn" onclick="togglePinMode()" title="Click drawing to place defect pin">📍 Pin Mode</button>
+      <button class="tool-btn" onclick="clearMarkers()" title="Remove all pins">🗑 Clear Pins</button>
+      <div class="page-controls" id="page-controls" style="display:none">
+        <button class="btn btn-secondary btn-sm" onclick="changePage(-1)">◀</button>
+        <span class="page-info" id="page-info">Page 1 / 1</span>
+        <button class="btn btn-secondary btn-sm" onclick="changePage(1)">▶</button>
+      </div>
+      <div class="page-controls">
+        <button class="btn btn-secondary btn-sm" onclick="changeZoom(-0.2)">−</button>
+        <span class="page-info" id="zoom-info">100%</span>
+        <button class="btn btn-secondary btn-sm" onclick="changeZoom(0.2)">+</button>
+      </div>
+    </div>
+    <div class="drawing-area" id="drawing-area">
+      <div class="no-drawing" id="no-drawing-msg">
+        <div class="no-drawing-icon">🗺️</div>
+        <p>Upload a site plan, architectural drawing, or any PDF/image to mark defect locations</p>
+        <button class="btn btn-primary" onclick="document.getElementById('pdf-upload').click()">📂 Upload Drawing</button>
+      </div>
+      <div class="canvas-wrapper" id="canvas-wrapper" style="display:none">
+        <canvas id="drawing-canvas"></canvas>
+        <div id="marker-overlay"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CAMERA MODAL -->
+<div class="modal-overlay" id="camera-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>📷 Capture Photo</h2>
+      <button class="modal-close" onclick="closeCamera()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="tab-switch">
+        <button class="tab-sw-btn active" id="cam-live-tab" onclick="switchCamTab('live')">Live Camera</button>
+        <button class="tab-sw-btn" id="cam-file-tab" onclick="switchCamTab('file')">Upload File</button>
+      </div>
+      <div id="cam-live-section">
+        <video id="camera-video" autoplay playsinline></video>
+        <canvas id="camera-canvas" width="640" height="480"></canvas>
+      </div>
+      <div id="cam-file-section" style="display:none;text-align:center;padding:1.5rem">
+        <div style="font-size:48px;margin-bottom:.75rem">🖼</div>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:1rem">Select an image from your device</p>
+        <input type="file" id="modal-file-input" accept="image/*" onchange="handleModalFile(event)" style="display:none">
+        <button class="btn btn-primary" onclick="document.getElementById('modal-file-input').click()">Choose File</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeCamera()">Cancel</button>
+      <button class="btn btn-primary" id="capture-btn" onclick="capturePhoto()">📷 Capture</button>
+    </div>
+  </div>
+</div>
+
+<!-- EXPORT LOADING -->
+<div class="export-loading" id="export-loading">
+  <div class="spinner"></div>
+  <p>Generating PDF Report...</p>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════
+let defects = [];
+let currentPhoto = null; // base64
+let currentSeverity = 'Low';
+let pinMode = true;
+let pendingPinDefect = null;
+let markers = []; // {defectId, x, y, pct_x, pct_y}
+
+// Drawing state
+let pdfDoc = null;
+let pdfPage = null;
+let currentPageNum = 1;
+let zoom = 1.0;
+let drawingImageSrc = null; // for images (non-PDF)
+let drawingType = null; // 'pdf' | 'image'
+
+// Set today's date
+document.getElementById('proj-date').valueAsDate = new Date();
+
+// PDF.js worker
+if (typeof pdfjsLib !== 'undefined') {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  TABS
+// ═══════════════════════════════════════════════════════════
+function switchTab(name) {
+  ['project','defects','list'].forEach(t => {
+    document.getElementById('tab-'+t).style.display = t===name ? '' : 'none';
+  });
+  document.querySelectorAll('.panel-tab').forEach((el,i) => {
+    el.classList.toggle('active', ['project','defects','list'][i] === name);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+//  PHOTO CAPTURE
+// ═══════════════════════════════════════════════════════════
+let cameraStream = null;
+let camTab = 'live';
+
+function openCamera() {
+  document.getElementById('camera-modal').classList.add('open');
+  if(camTab === 'live') startLiveCamera();
+}
+
+function startLiveCamera() {
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false})
+    .then(stream => {
+      cameraStream = stream;
+      document.getElementById('camera-video').srcObject = stream;
+    })
+    .catch(() => {
+      switchCamTab('file');
+      showToast('Camera not available – please upload a file','error');
+    });
+}
+
+function switchCamTab(tab) {
+  camTab = tab;
+  document.getElementById('cam-live-tab').classList.toggle('active', tab==='live');
+  document.getElementById('cam-file-tab').classList.toggle('active', tab==='file');
+  document.getElementById('cam-live-section').style.display = tab==='live' ? '' : 'none';
+  document.getElementById('cam-file-section').style.display = tab==='file' ? '' : 'none';
+  document.getElementById('capture-btn').style.display = tab==='live' ? '' : 'none';
+  if(tab==='live') startLiveCamera();
+  else stopCamera();
+}
+
+function stopCamera() {
+  if(cameraStream) { cameraStream.getTracks().forEach(t=>t.stop()); cameraStream=null; }
+}
+
+function capturePhoto() {
+  const video = document.getElementById('camera-video');
+  const canvas = document.getElementById('camera-canvas');
+  canvas.width = video.videoWidth || 640;
+  canvas.height = video.videoHeight || 480;
+  canvas.getContext('2d').drawImage(video,0,0);
+  currentPhoto = canvas.toDataURL('image/jpeg',0.85);
+  showPhotoPreview(currentPhoto);
+  closeCamera();
+}
+
+function handleModalFile(e) {
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    currentPhoto = ev.target.result;
+    showPhotoPreview(currentPhoto);
+    closeCamera();
+  };
+  reader.readAsDataURL(file);
+}
+
+function handleFilePhoto(e) {
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    currentPhoto = ev.target.result;
+    showPhotoPreview(currentPhoto);
+  };
+  reader.readAsDataURL(file);
+}
+
+function showPhotoPreview(src) {
+  const area = document.getElementById('photo-preview-area');
+  area.innerHTML = `<img src="${src}" style="width:100%;max-height:200px;object-fit:cover;border-radius:6px;display:block">`;
+  area.classList.add('has-photo');
+  area.onclick = null;
+  document.getElementById('clear-photo-btn').style.display='';
+}
+
+function clearPhoto() {
+  currentPhoto = null;
+  const area = document.getElementById('photo-preview-area');
+  area.innerHTML = `<span class="capture-icon">📷</span><div class="capture-hint">Click to upload photo<br><span style="font-size:11px;color:var(--muted)">or use camera button below</span></div>`;
+  area.classList.remove('has-photo');
+  area.onclick = ()=>document.getElementById('photo-input-file').click();
+  document.getElementById('clear-photo-btn').style.display='none';
+}
+
+function closeCamera() {
+  stopCamera();
+  document.getElementById('camera-modal').classList.remove('open');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SEVERITY
+// ═══════════════════════════════════════════════════════════
+function setSeverity(sev, el) {
+  currentSeverity = sev;
+  document.querySelectorAll('.sev-badge').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  ADD DEFECT
+// ═══════════════════════════════════════════════════════════
+function addDefect() {
+  const desc = document.getElementById('defect-desc').value.trim();
+  if(!desc) { showToast('Please add a description','error'); return; }
+
+  const id = Date.now();
+  const num = defects.length + 1;
+  const defect = {
+    id, num,
+    photo: currentPhoto,
+    description: desc,
+    category: document.getElementById('defect-category').value,
+    severity: currentSeverity,
+    action: document.getElementById('defect-action').value.trim(),
+    markerX: null, markerY: null
+  };
+  defects.push(defect);
+  pendingPinDefect = id;
+
+  // Reset form
+  clearPhoto();
+  document.getElementById('defect-desc').value = '';
+  document.getElementById('defect-action').value = '';
+  setSeverity('Low', document.querySelectorAll('.sev-badge')[0]);
+
+  updateDefectList();
+  updateCountBadge();
+  showToast(`Defect #${num} added! Now click on the drawing to pin its location.`);
+
+  // Switch to list tab and highlight pin mode
+  switchTab('list');
+  if(document.getElementById('canvas-wrapper').style.display !== 'none') {
+    document.getElementById('pin-tool-btn').classList.add('active');
+    pinMode = true;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  DEFECT LIST
+// ═══════════════════════════════════════════════════════════
+function updateDefectList() {
+  const container = document.getElementById('defect-list-container');
+  if(!defects.length) {
+    container.innerHTML = `<div style="text-align:center;padding:2rem;color:var(--muted)"><div style="font-size:36px;margin-bottom:.5rem">📋</div><div style="font-size:13px">No defects added yet.</div></div>`;
+    return;
+  }
+  container.innerHTML = `<div class="defect-list">${defects.map(d=>`
+    <div class="defect-card" id="dc-${d.id}">
+      <div class="defect-card-header">
+        <div class="defect-num">${d.num}</div>
+        <div class="defect-title">${d.category}</div>
+        <span class="defect-sev" style="${sevStyle(d.severity)}">${d.severity}</span>
+      </div>
+      <div class="defect-body">
+        ${d.photo ? `<img src="${d.photo}" class="defect-thumb" alt="Defect ${d.num}">` : '<div style="height:60px;background:var(--bg2);border-radius:6px;margin-bottom:.4rem;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px">No photo</div>'}
+        <div class="defect-desc">${d.description}</div>
+        ${d.action ? `<div style="font-size:11px;color:var(--amber);margin-top:.3rem">⚠ ${d.action}</div>` : ''}
+        <div class="defect-loc">${markers.find(m=>m.defectId===d.id) ? '📍 Location pinned on drawing' : '<span style="color:var(--muted)">📍 No location pinned</span>'}</div>
+      </div>
+      <div class="defect-actions">
+        <button class="btn btn-secondary btn-sm" onclick="pinDefectFromList(${d.id})">📍 Re-pin</button>
+        <button class="btn btn-danger btn-sm" onclick="removeDefect(${d.id})">✕ Remove</button>
+      </div>
+    </div>`).join('')}</div>`;
+}
+
+function sevStyle(sev) {
+  if(sev==='High') return 'background:rgba(239,68,68,.2);color:#ef4444;padding:.2rem .5rem;border-radius:10px';
+  if(sev==='Medium') return 'background:rgba(251,191,36,.2);color:#fbbf24;padding:.2rem .5rem;border-radius:10px';
+  return 'background:rgba(34,197,94,.2);color:#22c55e;padding:.2rem .5rem;border-radius:10px';
+}
+
+function updateCountBadge() {
+  const b = document.getElementById('defect-count-badge');
+  b.textContent = defects.length ? `(${defects.length})` : '';
+}
+
+function removeDefect(id) {
+  defects = defects.filter(d=>d.id!==id);
+  markers = markers.filter(m=>m.defectId!==id);
+  // Renumber
+  defects.forEach((d,i)=>d.num=i+1);
+  renderMarkers();
+  updateDefectList();
+  updateCountBadge();
+  showToast('Defect removed');
+}
+
+function pinDefectFromList(id) {
+  pendingPinDefect = id;
+  showToast('Click on the drawing to set this defect\'s location');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  DRAWING – LOAD PDF OR IMAGE
+// ═══════════════════════════════════════════════════════════
+function loadDrawing(event) {
+  const file = event.target.files[0];
+  if(!file) return;
+  event.target.value = '';
+
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const data = ev.target.result;
+    if(file.type === 'application/pdf') {
+      drawingType = 'pdf';
+      loadPDF(data);
+    } else {
+      drawingType = 'image';
+      loadImage(data);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function loadPDF(arrayBuffer) {
+  const typedArray = new Uint8Array(arrayBuffer);
+  pdfjsLib.getDocument(typedArray).promise.then(pdf => {
+    pdfDoc = pdf;
+    currentPageNum = 1;
+    showCanvas();
+    renderPDFPage(currentPageNum);
+    const ctrl = document.getElementById('page-controls');
+    ctrl.style.display = pdf.numPages > 1 ? '' : 'none';
+  }).catch(()=>showToast('Failed to load PDF','error'));
+}
+
+function loadImage(arrayBuffer) {
+  const blob = new Blob([arrayBuffer]);
+  const url = URL.createObjectURL(blob);
+  const img = new Image();
+  img.onload = () => {
+    drawingImageSrc = url;
+    showCanvas();
+    const canvas = document.getElementById('drawing-canvas');
+    const maxW = document.getElementById('drawing-area').clientWidth - 48;
+    const maxH = document.getElementById('drawing-area').clientHeight - 48;
+    const scale = Math.min(1, maxW/img.width, maxH/img.height);
+    canvas.width = img.width * scale;
+    canvas.height = img.height * scale;
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    document.getElementById('marker-overlay').style.width = canvas.width+'px';
+    document.getElementById('marker-overlay').style.height = canvas.height+'px';
+    renderMarkers();
+  };
+  img.src = url;
+}
+
+function renderPDFPage(num) {
+  pdfDoc.getPage(num).then(page => {
+    const viewport = page.getViewport({scale: zoom});
+    const canvas = document.getElementById('drawing-canvas');
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    document.getElementById('marker-overlay').style.width = viewport.width+'px';
+    document.getElementById('marker-overlay').style.height = viewport.height+'px';
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    page.render({canvasContext:ctx,viewport}).promise.then(()=>{
+      document.getElementById('page-info').textContent = `Page ${num} / ${pdfDoc.numPages}`;
+      renderMarkers();
+    });
+  });
+}
+
+function showCanvas() {
+  document.getElementById('no-drawing-msg').style.display='none';
+  document.getElementById('canvas-wrapper').style.display='';
+  markers = [];
+}
+
+function changePage(delta) {
+  if(!pdfDoc) return;
+  const next = currentPageNum + delta;
+  if(next < 1 || next > pdfDoc.numPages) return;
+  currentPageNum = next;
+  renderPDFPage(currentPageNum);
+}
+
+function changeZoom(delta) {
+  zoom = Math.max(0.4, Math.min(3, zoom + delta));
+  document.getElementById('zoom-info').textContent = Math.round(zoom*100)+'%';
+  if(drawingType === 'pdf') renderPDFPage(currentPageNum);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  MARKERS / PINS
+// ═══════════════════════════════════════════════════════════
+function togglePinMode() {
+  pinMode = !pinMode;
+  document.getElementById('pin-tool-btn').classList.toggle('active', pinMode);
+}
+
+// Click on drawing canvas area
+document.getElementById('drawing-area').addEventListener('click', function(e) {
+  const wrapper = document.getElementById('canvas-wrapper');
+  if(wrapper.style.display === 'none') return;
+  if(!pinMode) return;
+
+  const overlay = document.getElementById('marker-overlay');
+  const rect = overlay.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  if(x < 0 || y < 0 || x > overlay.offsetWidth || y > overlay.offsetHeight) return;
+
+  const pct_x = x / overlay.offsetWidth;
+  const pct_y = y / overlay.offsetHeight;
+
+  // Which defect to pin?
+  let defectId = pendingPinDefect;
+  if(!defectId) {
+    // Default: pin latest defect without a marker
+    const unpin = defects.find(d=>!markers.some(m=>m.defectId===d.id));
+    if(unpin) defectId = unpin.id;
+    else if(defects.length) defectId = defects[defects.length-1].id;
+    else { showToast('Add a defect first','error'); return; }
+  }
+
+  // Remove existing marker for this defect
+  markers = markers.filter(m=>m.defectId!==defectId);
+  markers.push({defectId, x, y, pct_x, pct_y});
+  pendingPinDefect = null;
+  renderMarkers();
+  updateDefectList();
+  showToast('📍 Location pinned!');
+});
+
+function renderMarkers() {
+  const overlay = document.getElementById('marker-overlay');
+  overlay.innerHTML = '';
+  const w = overlay.offsetWidth;
+  const h = overlay.offsetHeight;
+  markers.forEach(m => {
+    const defect = defects.find(d=>d.id===m.defectId);
+    if(!defect) return;
+    const x = m.pct_x * w;
+    const y = m.pct_y * h;
+    const pin = document.createElement('div');
+    pin.className = 'marker-pin placed';
+    pin.style.left = x+'px';
+    pin.style.top = y+'px';
+    pin.style.background = m.defectId === pendingPinDefect ? '#ef4444' : 'var(--orange)';
+    pin.title = `#${defect.num} – ${defect.category}`;
+    pin.textContent = defect.num;
+    pin.onclick = () => {
+      switchTab('list');
+      document.getElementById('dc-'+defect.id)?.scrollIntoView({behavior:'smooth',block:'nearest'});
+    };
+    overlay.appendChild(pin);
+  });
+}
+
+function clearMarkers() {
+  if(!confirm('Remove all pins from the drawing?')) return;
+  markers = [];
+  renderMarkers();
+  updateDefectList();
+}
+
+// Recalculate absolute positions on resize
+window.addEventListener('resize', () => {
+  const overlay = document.getElementById('marker-overlay');
+  if(overlay) renderMarkers();
+});
+
+// ═══════════════════════════════════════════════════════════
+//  EXPORT PDF
+// ═══════════════════════════════════════════════════════════
+async function exportToPDF() {
+  if(!defects.length) { showToast('Add at least one defect before exporting','error'); return; }
+
+  document.getElementById('export-loading').classList.add('open');
+  try {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+    const W = 210, H = 297;
+
+    // ── COVER PAGE ──
+    doc.setFillColor(15,17,23);
+    doc.rect(0,0,W,H,'F');
+
+    // Orange header bar
+    doc.setFillColor(245,130,10);
+    doc.rect(0,0,W,28,'F');
+
+    doc.setTextColor(255,255,255);
+    doc.setFontSize(18); doc.setFont('helvetica','bold');
+    doc.text('CONSTRUCTION QC INSPECTION REPORT',W/2,16,{align:'center'});
+    doc.setFontSize(10); doc.setFont('helvetica','normal');
+    doc.text('Quality Control Document',W/2,22,{align:'center'});
+
+    // Project info box
+    doc.setFillColor(30,34,53);
+    doc.roundedRect(15,35,W-30,80,3,3,'F');
+
+    const fields = [
+      ['Project Name', document.getElementById('proj-name').value || '—'],
+      ['Report No.', document.getElementById('proj-ref').value || '—'],
+      ['Inspector', document.getElementById('proj-inspector').value || '—'],
+      ['Date', document.getElementById('proj-date').value || '—'],
+      ['Contractor', document.getElementById('proj-contractor').value || '—'],
+      ['Location/Zone', document.getElementById('proj-location').value || '—'],
+      ['Weather', document.getElementById('proj-weather').value || '—'],
+    ];
+
+    doc.setFontSize(13); doc.setFont('helvetica','bold'); doc.setTextColor(245,130,10);
+    doc.text('PROJECT INFORMATION',W/2,46,{align:'center'});
+
+    fields.forEach((f,i) => {
+      const col = i<4 ? 0 : 1;
+      const row = i<4 ? i : i-4;
+      const x = 20 + col*95;
+      const y = 56 + row*14;
+      doc.setFontSize(8); doc.setFont('helvetica','normal'); doc.setTextColor(136,144,168);
+      doc.text(f[0].toUpperCase(), x, y);
+      doc.setFontSize(10); doc.setFont('helvetica','bold'); doc.setTextColor(232,234,240);
+      doc.text(f[1], x, y+5);
+    });
+
+    // Notes
+    const notes = document.getElementById('proj-notes').value;
+    if(notes) {
+      doc.setFontSize(8); doc.setFont('helvetica','normal'); doc.setTextColor(136,144,168);
+      doc.text('NOTES', 20, 108);
+      doc.setFontSize(9); doc.setTextColor(200,202,212);
+      doc.text(doc.splitTextToSize(notes, W-40), 20, 114);
+    }
+
+    // Summary table
+    const sevCounts = {High:0,Medium:0,Low:0};
+    defects.forEach(d=>sevCounts[d.severity]++);
+
+    doc.setFillColor(36,40,64);
+    doc.roundedRect(15,125,W-30,35,3,3,'F');
+    doc.setFontSize(11); doc.setFont('helvetica','bold'); doc.setTextColor(245,130,10);
+    doc.text('DEFECT SUMMARY',W/2,135,{align:'center'});
+
+    const sumItems = [
+      ['Total Defects', defects.length, [245,130,10]],
+      ['High Severity', sevCounts.High, [239,68,68]],
+      ['Medium', sevCounts.Medium, [251,191,36]],
+      ['Low', sevCounts.Low, [34,197,94]],
+    ];
+    sumItems.forEach((s,i) => {
+      const x = 22 + i*47;
+      doc.setFontSize(16); doc.setFont('helvetica','bold'); doc.setTextColor(...s[2]);
+      doc.text(String(s[1]), x, 148);
+      doc.setFontSize(8); doc.setFont('helvetica','normal'); doc.setTextColor(136,144,168);
+      doc.text(s[0], x, 154);
+    });
+
+    // ── DRAWING PAGE (if any) ──
+    const canvas = document.getElementById('drawing-canvas');
+    if(canvas && document.getElementById('canvas-wrapper').style.display !== 'none') {
+      // Composite drawing + markers
+      const composite = document.createElement('canvas');
+      composite.width = canvas.width;
+      composite.height = canvas.height;
+      const ctx = composite.getContext('2d');
+      ctx.drawImage(canvas, 0, 0);
+
+      // Draw pins on composite
+      const overlay = document.getElementById('marker-overlay');
+      const ow = overlay.offsetWidth, oh = overlay.offsetHeight;
+      markers.forEach(m => {
+        const def = defects.find(d=>d.id===m.defectId);
+        if(!def) return;
+        const px = m.pct_x * canvas.width;
+        const py = m.pct_y * canvas.height;
+        const r = Math.max(14, canvas.width * 0.018);
+        ctx.beginPath();
+        ctx.arc(px, py, r, 0, Math.PI*2);
+        ctx.fillStyle = '#f5820a';
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.font = `bold ${r*0.9}px Arial`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(def.num, px, py);
+      });
+
+      doc.addPage();
+      doc.setFillColor(15,17,23);
+      doc.rect(0,0,W,H,'F');
+      doc.setFillColor(245,130,10);
+      doc.rect(0,0,W,14,'F');
+      doc.setFontSize(11); doc.setFont('helvetica','bold'); doc.setTextColor(255,255,255);
+      doc.text('SITE DRAWING – DEFECT LOCATION PLAN',W/2,9,{align:'center'});
+
+      const imgData = composite.toDataURL('image/jpeg',0.9);
+      const iw = W-20, ih = (composite.height/composite.width)*iw;
+      const finalH = Math.min(ih, H-30);
+      const finalW = (composite.width/composite.height)*finalH;
+      const ix = (W-Math.min(iw,finalW))/2;
+      doc.addImage(imgData,'JPEG',ix,18,Math.min(iw,finalW),finalH);
+    }
+
+    // ── DEFECT PAGES ──
+    for(let i=0; i<defects.length; i++) {
+      const d = defects[i];
+      doc.addPage();
+      doc.setFillColor(15,17,23);
+      doc.rect(0,0,W,H,'F');
+
+      // Header bar with severity color
+      const sevColor = d.severity==='High'?[239,68,68]:d.severity==='Medium'?[251,191,36]:[34,197,94];
+      doc.setFillColor(...sevColor);
+      doc.rect(0,0,W,16,'F');
+      doc.setFontSize(11); doc.setFont('helvetica','bold'); doc.setTextColor(255,255,255);
+      doc.text(`DEFECT #${d.num}  –  ${d.category}  [${d.severity.toUpperCase()} SEVERITY]`,W/2,10,{align:'center'});
+
+      // Info block
+      doc.setFillColor(30,34,53);
+      doc.roundedRect(15,20,W-30,38,3,3,'F');
+      doc.setFontSize(8); doc.setFont('helvetica','normal'); doc.setTextColor(136,144,168);
+      doc.text('DESCRIPTION',20,28);
+      doc.setFontSize(10); doc.setFont('helvetica','normal'); doc.setTextColor(232,234,240);
+      doc.text(doc.splitTextToSize(d.description,W-40),20,34);
+
+      if(d.action) {
+        doc.setFontSize(8); doc.setFont('helvetica','bold'); doc.setTextColor(251,191,36);
+        doc.text('▲ RECOMMENDED ACTION: '+d.action, 20, 55);
+      }
+
+      // Photo
+      if(d.photo) {
+        doc.setFontSize(8); doc.setFont('helvetica','normal'); doc.setTextColor(136,144,168);
+        doc.text('PHOTO EVIDENCE', 15, 65);
+        const photoW = W-30, photoH = 140;
+        doc.addImage(d.photo,'JPEG',15,68,photoW,photoH);
+
+        // Border
+        doc.setDrawColor(36,40,64);
+        doc.setLineWidth(0.5);
+        doc.rect(15,68,photoW,photoH);
+      }
+
+      // Marker reference
+      const marker = markers.find(m=>m.defectId===d.id);
+      doc.setFillColor(36,40,64);
+      doc.roundedRect(15, d.photo?213:68, W-30, 22, 3, 3, 'F');
+      doc.setFontSize(9); doc.setFont('helvetica','normal'); doc.setTextColor(232,234,240);
+      const locText = marker
+        ? `📍 Location pinned on drawing at (${(marker.pct_x*100).toFixed(1)}%, ${(marker.pct_y*100).toFixed(1)}%) — See Site Drawing page`
+        : '📍 No location marked on drawing';
+      doc.text(locText, 20, d.photo?226:80);
+
+      // Footer
+      doc.setFontSize(8); doc.setFont('helvetica','normal'); doc.setTextColor(100,108,128);
+      doc.text(`${document.getElementById('proj-name').value||'QC Report'} | Defect ${d.num} of ${defects.length} | Generated ${new Date().toLocaleDateString()}`, W/2, H-6, {align:'center'});
+    }
+
+    // Save
+    const projName = document.getElementById('proj-name').value || 'QCReport';
+    const ref = document.getElementById('proj-ref').value || new Date().toISOString().slice(0,10);
+    doc.save(`${projName.replace(/\s+/g,'_')}_${ref}.pdf`);
+    showToast('✅ PDF report exported successfully!');
+  } catch(err) {
+    console.error(err);
+    showToast('Export failed: '+err.message,'error');
+  }
+  document.getElementById('export-loading').classList.remove('open');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════════════════════════
+function clearAll() {
+  if(!confirm('Clear everything and start a new report?')) return;
+  defects = [];
+  markers = [];
+  pendingPinDefect = null;
+  currentPhoto = null;
+  pdfDoc = null;
+  drawingImageSrc = null;
+  clearPhoto();
+  document.getElementById('defect-desc').value='';
+  document.getElementById('defect-action').value='';
+  document.getElementById('canvas-wrapper').style.display='none';
+  document.getElementById('no-drawing-msg').style.display='';
+  document.getElementById('marker-overlay').innerHTML='';
+  updateDefectList();
+  updateCountBadge();
+  switchTab('project');
+  showToast('Report cleared');
+}
+
+let toastTimer;
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type==='error'?' error':'');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.className='toast',3000);
+}
+</script>
+</body>
+</html>
